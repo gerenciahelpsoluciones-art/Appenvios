@@ -69,6 +69,34 @@ const RegistrosWeb: React.FC<RegistrosWebProps> = ({ registros, onUpdateStatus, 
   const [selectedRegistro, setSelectedRegistro] = useState<RegistroPendiente | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'ALL' | 'CLIENTE' | 'PROVEEDOR'>('ALL');
+  const [linkModal, setLinkModal] = useState<{ tipo: 'CLIENTE' | 'PROVEEDOR'; url: string } | null>(null);
+  const [copiado, setCopiado] = useState(false);
+
+  const generarLink = (tipo: 'CLIENTE' | 'PROVEEDOR') => {
+    const url = `${window.location.origin}${window.location.pathname}?form=registro&tipo=${tipo}`;
+    setLinkModal({ tipo, url });
+    setCopiado(false);
+  };
+
+  const copiarLink = async () => {
+    if (!linkModal) return;
+    try {
+      await navigator.clipboard.writeText(linkModal.url);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = linkModal.url;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2500);
+  };
+
+  const mensajeLink = () => linkModal
+    ? `Hola, cordial saludo de Help Soluciones Informáticas. Para crear o actualizar su registro como ${linkModal.tipo === 'CLIENTE' ? 'cliente' : 'proveedor'}, por favor diligencie el siguiente formulario: ${linkModal.url}`
+    : '';
 
   const filteredRegistros = registros
     .filter(r => filterType === 'ALL' || r.tipo_registro === filterType)
@@ -126,6 +154,20 @@ const RegistrosWeb: React.FC<RegistrosWebProps> = ({ registros, onUpdateStatus, 
               className="w-full pl-10 pr-4 py-2.5 bg-white border border-zinc-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 transition-all outline-none"
             />
           </div>
+          <button
+            onClick={() => generarLink('CLIENTE')}
+            className="px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-bold shadow-sm hover:opacity-90 transition-all whitespace-nowrap flex items-center gap-2"
+            title="Generar link del formulario de registro para enviar al cliente"
+          >
+            <ExternalLink size={16} /> Link Cliente
+          </button>
+          <button
+            onClick={() => generarLink('PROVEEDOR')}
+            className="px-4 py-2.5 bg-white border border-zinc-200 text-zinc-700 rounded-xl text-sm font-bold hover:bg-zinc-50 transition-all whitespace-nowrap flex items-center gap-2"
+            title="Generar link del formulario de registro para enviar al proveedor"
+          >
+            <ExternalLink size={16} /> Link Proveedor
+          </button>
           <select 
             value={filterType}
             onChange={(e: any) => setFilterType(e.target.value)}
@@ -137,6 +179,47 @@ const RegistrosWeb: React.FC<RegistrosWebProps> = ({ registros, onUpdateStatus, 
           </select>
         </div>
       </div>
+
+      {linkModal && (
+        <div
+          className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+          onClick={() => setLinkModal(null)}
+        >
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-start mb-4">
+              <div>
+                <h3 className="text-xl font-black text-zinc-900">
+                  🔗 Link de registro {linkModal.tipo === 'CLIENTE' ? 'Cliente' : 'Proveedor'}
+                </h3>
+                <p className="text-sm text-zinc-500 mt-1">Envíe este enlace para que diligencie el formulario. El registro llegará a este módulo como Pendiente.</p>
+              </div>
+              <button onClick={() => setLinkModal(null)} className="text-zinc-400 hover:text-zinc-700"><XCircle size={22} /></button>
+            </div>
+            <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-3 text-sm text-zinc-700 break-all font-mono mb-4">
+              {linkModal.url}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button onClick={copiarLink} className="px-4 py-2.5 bg-primary text-white rounded-xl text-sm font-bold hover:opacity-90 flex items-center justify-center gap-2">
+                {copiado ? <><CheckCircle2 size={16} /> ¡Copiado!</> : <>📋 Copiar link</>}
+              </button>
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(mensajeLink())}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2.5 bg-emerald-500 text-white rounded-xl text-sm font-bold hover:bg-emerald-600 flex items-center justify-center gap-2"
+              >
+                <Phone size={16} /> WhatsApp
+              </a>
+              <a
+                href={`mailto:?subject=${encodeURIComponent('Formulario de registro - Help Soluciones Informáticas')}&body=${encodeURIComponent(mensajeLink())}`}
+                className="px-4 py-2.5 bg-white border border-zinc-200 text-zinc-700 rounded-xl text-sm font-bold hover:bg-zinc-50 flex items-center justify-center gap-2"
+              >
+                <Mail size={16} /> Correo
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Table Section */}
       <div className="bg-white rounded-3xl shadow-xl shadow-zinc-200/50 border border-zinc-100 overflow-hidden">

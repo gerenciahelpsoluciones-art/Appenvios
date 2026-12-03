@@ -9,7 +9,7 @@ export default function RegistrationForm() {
   
   const [formData, setFormData] = useState({
     // Secc 1: Identificación
-    tipo_registro: 'CLIENTE',
+    tipo_registro: (new URLSearchParams(window.location.search).get('tipo') || '').toUpperCase() === 'PROVEEDOR' ? 'PROVEEDOR' : 'CLIENTE',
     accion: 'ACTUALIZACIÓN',
     nombre_razon_social: '',
     nit_cedula: '',
